@@ -211,6 +211,11 @@ compile) reports imports that are now unused; delete them too. Three steps, in t
    database drivers (`core/kdb/mysql` and `core/kdb/postgres`) in `cmd/api/main.go` and `cmd/svc/main.go`.
    Wire everything back per `docs/guides/assembly.md` when you add your first resource.
 
+   `e2e/main_test.go` and `e2e/helpers_test.go` stay with no case left. Their unused helpers stay too, as the tools for
+   your first end-to-end case (`docs/guides/testing.md`): `call` and `e.call` with `response` (`json`, `want`,
+   `wantError`), `wantGRPCError`, `mustJSON`, `lines`, `uniq`, `timeout` and `startWorker`. They compile, and
+   `make check` lints without the `e2e` tag, so nothing reports them. Delete any still unused once your cases exist.
+
 3. **Delete the leftovers the compiler cannot see.** The chain of error code, sentinel error, its `OnMessage` mapping,
    i18n message and config field still references itself after the example is gone and compiles fine. Delete each
    place marked "Example: delete after forking", by the scope rules above:
