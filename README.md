@@ -84,7 +84,7 @@ curl 'localhost:8080/v1/todos?offset=0&limit=10&completed=2&sort=SORT_UPDATE_TIM
 curl -N localhost:8080/v1/todos/watch
 # Contract CSV export (HttpBody, runs the chain)
 curl localhost:8080/v1/todos/export
-# Raw SSE snapshot stream (bypasses the chain)
+# Raw SSE snapshot stream (skips most of the chain)
 curl -N localhost:8080/examples/sse
 # Raw download (Range/resumable)
 curl -O localhost:8080/examples/download
@@ -162,8 +162,8 @@ forking. The boundary of the example is marked with comments, and only where the
 - **"Example: delete after forking (through "Example end")"**: delete everything down to and including the matching
   "Example end" line.
 
-After every deletion, `go build ./...` (and `go vet -tags e2e ./...` for `e2e/`, which it does not compile) reports
-imports that are now unused; delete them too. Three steps, in this order:
+After every deletion, `go build ./...` (and `go test -tags e2e -c -o /dev/null ./e2e` for `e2e/`, which it does not
+compile) reports imports that are now unused; delete them too. Three steps, in this order:
 
 1. **Delete whole example files.** Delete every file whose header says "Example file: delete the whole file after
    forking", then regenerate (`make proto` first clears the generated artifacts under `api/`, so a deleted proto
@@ -183,9 +183,10 @@ imports that are now unused; delete them too. Three steps, in this order:
 
 2. **Fix the interwoven places by compile errors.** `go build ./...` points at the broken references in
    `internal/server/`, `internal/service/` and `cmd/*`; delete them one by one, then do the same with
-   `go vet -tags e2e ./...` for what is left in `e2e/`. It reports one batch per run, and
-   for a package with many errors stops after the first ten ("too many errors"), so delete and run again until it
-   compiles; this usually takes several rounds. In this step the compiler is the marker; when an error sits inside a
+   `go test -tags e2e -c -o /dev/null ./e2e` (compiles the end-to-end tests without running them) for what is left in
+   `e2e/`. Each reports one batch per run and stops after the first ten errors of a package ("too many errors"), so
+   delete and run again until it compiles; this usually takes several rounds. (`go vet` reports only the first error
+   of a package, which makes for many more rounds.) In this step the compiler is the marker; when an error sits inside a
    marked block, delete the whole block.
 
    When the compiler reports `db`, `natsClient` and the like as "declared and not used", do not keep them as `_`;
