@@ -96,7 +96,9 @@ This deduplicates only within a window (the task's lifetime plus `Retention`). T
 business effect is idempotent: sending an already sent notification again must do no harm. The options are listed in
 [Enqueue options](keel:docs/tasks.md#enqueue-options).
 
-service: handlers receive the decoded payload. A returned error is retried up to `MaxRetry`; `nil` is success.
+service: handlers receive the decoded payload and the delivery info, and return a result, the same three an event
+handler returns: `kasynq.OK()`, `kasynq.RetryLater(err)` (retried up to `MaxRetry`, then archived) or
+`kasynq.Failed(err)` (archived at once, for what retrying cannot fix).
 
 ```go
 // internal/service/task_<name>.go (example)
@@ -105,17 +107,20 @@ type TaskHandler struct{}
 func NewTaskHandler() *TaskHandler { return &TaskHandler{} }
 
 // HandleNotifySubscribers handles TaskNotifySubscribers.
-func (h *TaskHandler) HandleNotifySubscribers(ctx context.Context, event biz.ArticlePublishedEvent) error {
+func (h *TaskHandler) HandleNotifySubscribers(ctx context.Context, event biz.ArticlePublishedEvent, d kasynq.DeliveryInfo) kasynq.HandlerResult {
 	// Log the ID only, not the user's title: it may contain personal data and task logs are kept long.
 	slog.InfoContext(ctx, "notifying subscribers", "article_id", event.ID)
-	// The notification itself (mail, SMS, push) goes through a biz UseCase.
-	return nil
+	// The notification itself (mail, SMS, push) goes through a biz UseCase; d.TaskID can deduplicate it.
+	if err := h.notify.Notify(ctx, event.ID); err != nil {
+		return kasynq.RetryLater(err)
+	}
+	return kasynq.OK()
 }
 
 // HandleDailyReport handles a cron task with no payload.
-func (h *TaskHandler) HandleDailyReport(ctx context.Context, _ struct{}) error {
+func (h *TaskHandler) HandleDailyReport(ctx context.Context, _ struct{}, _ kasynq.DeliveryInfo) kasynq.HandlerResult {
 	slog.InfoContext(ctx, "executing daily report task")
-	return nil
+	return kasynq.OK()
 }
 ```
 
@@ -181,7 +186,8 @@ returns on `ctx.Done()` ([Background workers](keel:docs/worker.md)). Never start
 ## Rules for tasks
 
 - **Every cron task has a worker handler**: nothing checks it at registration ([Cron](keel:docs/tasks.md#cron)).
-- **Return retryable failures as errors.** `nil` means success and is never retried.
+- **Pick the result by whether retrying can help**: `RetryLater` for a passing failure, `Failed` for one that will
+  never succeed (a target that no longer exists, a payload the business rejects), so it is not run `MaxRetry` times.
 - **Idempotent.** Deduplication by `TaskID` has a window; the task's effect must tolerate running twice.
 
 ## Related

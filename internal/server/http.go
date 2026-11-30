@@ -13,13 +13,14 @@ func NewHTTPServerRegister(todo *service.TodoService) api.HTTPServerRegister {
 	}
 }
 
-// NewStreamRegister registers raw routes outside the proto (raw routes bypass the middleware chain).
+// NewRawRegister registers raw routes outside the proto (raw routes skip the middleware chain, apart from its tracing,
+// metadata and locale links).
 // Every route must choose explicitly: sc.RequireLogin() requires login; sc.Anonymous() does not, but still resolves
 // the identity when credentials are present; routes that skip framework authentication entirely (such as a webhook
 // with its own signature check) use sc.Server(). There is no way to stay silent: without one of the three calls
 // there is no register method, so it does not compile.
-func NewStreamRegister(streamSvc *service.StreamService, webhook *service.WebhookHandler) api.StreamRegister {
-	return func(sc *api.StreamContext) {
+func NewRawRegister(streamSvc *service.StreamService, webhook *service.WebhookHandler) api.RawRegister {
+	return func(sc *api.RawContext) {
 		// Example: delete after forking (through "Example end")
 		// All examples sit under the /examples/ prefix and stay out of the business namespace.
 		// 2a raw SSE: a stream of Todo snapshots; the example is anonymous (use sc.RequireLogin() to require login)

@@ -58,10 +58,10 @@ func wireApp(bootstrap *kconfig.Dynamic[conf.Bootstrap]) (*keel.App, func(), err
 	streamService := service.NewStreamService(todoUseCase)
 	webhookHandler := service.NewWebhookHandler(bootstrap)
 	httpServerRegister := server.NewHTTPServerRegister(todoService)
-	streamRegister := server.NewStreamRegister(streamService, webhookHandler)
+	rawRegister := server.NewRawRegister(streamService, webhookHandler)
 	sentinelGroup := service.NewErrorSentinel()
 
-	app, err := newApp(config, httpServerRegister, streamRegister, sentinelGroup)
+	app, err := newApp(config, httpServerRegister, rawRegister, sentinelGroup)
 	if err != nil {
 		return nil, cleanup, err
 	}

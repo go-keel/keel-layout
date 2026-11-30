@@ -11,9 +11,9 @@ import (
 	"github.com/go-keel/keel/server/api"
 )
 
-// StreamService shows the SSE path: it works on http.ResponseWriter directly (Flush is available) and bypasses the
-// unary middleware chain; to require login, the mounting code registers it with sc.RequireLogin() instead
-// (see internal/server/http.go).
+// StreamService shows the SSE path: it works on http.ResponseWriter directly (Flush is available) and skips most of the
+// middleware chain (only its tracing, metadata and locale links run); to require login, the mounting code registers it
+// with sc.RequireLogin() instead (see internal/server/http.go).
 type StreamService struct {
 	uc *biz.TodoUseCase
 }

@@ -94,8 +94,8 @@ redis:
       - 127.0.0.1:6379
 ```
 
-Code picks a named instance: `c.Server.Http["default"]`, `kdb.NewNamedDB(config, "analytics")`, ... (see
-`docs/guides/assembly.md`).
+Code picks a named instance by name: `api.NewHTTPServer(config, "default", ...)`, `kdb.NewNamedDB(config, "analytics")`,
+... (see `docs/guides/assembly.md`).
 
 ### The service config: app.proto → make config → Dynamic
 

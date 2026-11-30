@@ -41,20 +41,18 @@ func main() {
 func newApp(
 	cfg *kconfig.Config,
 	apiRegister api.HTTPServerRegister,
-	streamRegister api.StreamRegister,
+	rawRegister api.RawRegister,
 	sg *sentinel.Group,
 ) (*keel.App, error) {
-	httpCfg := cfg.Server.Http["default"]
-
 	chain := mw.Default(cfg)
 	mw.WithLocale(chain, i18n.NewBundle())
 	mw.WithSentinel(chain, sg)
 
 	apiServer, err := api.NewHTTPServer(
-		httpCfg,
+		cfg, "default",
 		apiRegister,
 		chain,
-		streamRegister,
+		rawRegister,
 	)
 	if err != nil {
 		return nil, err

@@ -3,6 +3,26 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-01 · 1
+
+**What changed.** The template follows Keel v0.3.0 (its `UPGRADING.md`, section "v0.3.0"): the task handlers in
+`internal/service/task.go` take a `kasynq.DeliveryInfo` and return `kasynq.OK()`; `cmd/api` and `cmd/svc` build their
+servers with `api.NewHTTPServer(cfg, "default", ...)` and `api.NewGRPCServer(cfg, "default", ...)`;
+`internal/server.NewRawRegister` returns an `api.RawRegister`. The e2e auth case expects the gRPC health check to
+answer without a token and `keel.NewServiceClient` to reach a server with auth. The shared guides (`task.md`,
+`raw-http.md`, `assembly.md`, `auth.md`, `config.md`) teach the new calls and say that raw routes run the chain's
+tracing, metadata and locale links. `go.mod` names Keel `v0.3.0`, and the optional modules (`core/kasynq`,
+`core/kdb/mysql`, `core/kdb/postgres`, `core/knats`) the pseudo-version of that tag's commit, `v0.0.0-20261130161312-824e0e6ad72a`.
+
+**Why.** Keel gave task handlers the same three results as event handlers, builds servers from the config and a
+section name, renamed the raw-route types after the glossary and runs raw routes inside the chain's context links.
+
+**How to apply.**
+
+1. Set the Keel versions in `go.mod` to the ones above, run `go mod tidy`, and apply Keel's own `UPGRADING.md`
+   section "v0.3.0"; `go build ./...` and `go test -tags e2e -c -o /dev/null ./e2e` list the call sites.
+2. Take the shared guides with `make sync-upstream`.
+
 ## 2026-11-30 · 1
 
 **What changed.** End-to-end tests run on one database. The template's `rounds` in `e2e/main_test.go` has one row,

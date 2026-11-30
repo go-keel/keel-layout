@@ -216,14 +216,14 @@ function next to `main`:
 func newApp(
 	cfg *kconfig.Config,
 	apiRegister api.HTTPServerRegister,
-	streamRegister api.StreamRegister, // only when there are raw routes; see the raw-http guide
+	rawRegister api.RawRegister, // only when there are raw routes; see the raw-http guide
 	sg *sentinel.Group,
 ) (*keel.App, error) {
 	chain := mw.Default(cfg)
 	mw.WithLocale(chain, i18n.NewBundle())
 	mw.WithSentinel(chain, sg)
 
-	apiServer, err := api.NewHTTPServer(cfg.Server.Http["default"], apiRegister, chain, streamRegister)
+	apiServer, err := api.NewHTTPServer(cfg, "default", apiRegister, chain, rawRegister)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +231,7 @@ func newApp(
 }
 ```
 
-A gRPC server has the same shape (`api.NewGRPCServer(cfg.Server.Grpc["default"], register, chain)`). Servers that
+A gRPC server has the same shape (`api.NewGRPCServer(cfg, "default", register, chain)`). Servers that
 need no chain (consumer, worker, scheduler) are built in `wireApp` and passed to the same `keel.NewApp` call as ready
 `keel.Server` values: `keel.NewApp(cfg, consumerServer, workerServer, schedulerServer)`. Chain presets and inserting your own middleware:
 `keel:docs/middleware.md#building-a-chain`.

@@ -11,7 +11,7 @@ import (
 	"github.com/go-keel/keel/server/api"
 )
 
-// WSEchoHandler shows the raw WebSocket path (path 3: bypasses the unary middleware chain), for free-form frames:
+// WSEchoHandler shows the raw WebSocket path (it skips most of the middleware chain), for free-form frames:
 // text protocols, binary forwarding, non-proto message formats dictated by a third party.
 // For a contract bidi stream prefer a proto bidi-stream RPC (see StreamTodoLookup, which runs the full chain).
 func WSEchoHandler() http.HandlerFunc {

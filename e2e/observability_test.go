@@ -14,11 +14,9 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 
 	"github.com/go-keel/keel"
 	v1 "github.com/go-keel/keel-layout/api/keel_layout/v1"
@@ -155,8 +153,8 @@ func randomHex(t *testing.T, n int) string {
 	return hex.EncodeToString(b)
 }
 
-// Basis: keel:docs/grpc.md (authentication comes from the server's own auth section; health checks and reflection on
-// an authenticated server need a token); keel:docs/client.md, "Creating a client" (only for servers without auth).
+// Basis: keel:docs/grpc.md (authentication comes from the server's own auth section; health checks need no token,
+// reflection does); keel:docs/client.md, "Creating a client" (its health checking works against a server with auth).
 func testAuthGRPC(t *testing.T, e *env) {
 	dir := harness.Workdir(t)
 	addr := harness.FreeAddr(t)
@@ -182,8 +180,8 @@ func testAuthGRPC(t *testing.T, e *env) {
 	}
 
 	health := grpc_health_v1.NewHealthClient(conn)
-	if _, err := health.Check(anon, &grpc_health_v1.HealthCheckRequest{}); status.Code(err) != codes.Unauthenticated {
-		t.Fatalf("health without a token: %v, want Unauthenticated", err)
+	if resp, err := health.Check(anon, &grpc_health_v1.HealthCheckRequest{}); err != nil || resp.GetStatus() != grpc_health_v1.HealthCheckResponse_SERVING {
+		t.Fatalf("health without a token: %v %v, want SERVING", resp, err)
 	}
 	if resp, err := health.Check(authed, &grpc_health_v1.HealthCheckRequest{}); err != nil || resp.GetStatus() != grpc_health_v1.HealthCheckResponse_SERVING {
 		t.Fatalf("health with a token: %v %v", resp, err)
@@ -198,6 +196,7 @@ func testAuthGRPC(t *testing.T, e *env) {
 		t.Fatal(err)
 	}
 	defer cleanup()
-	_, err = c.ListTodo(anon, &v1.ListTodoRequest{})
-	wantGRPCError(t, err, 503, "")
+	if _, err := c.ListTodo(anon, &v1.ListTodoRequest{}); err != nil {
+		t.Fatalf("keel.NewServiceClient against a server with auth: %v", err)
+	}
 }

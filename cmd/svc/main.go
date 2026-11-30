@@ -39,14 +39,12 @@ func main() {
 }
 
 func newApp(cfg *kconfig.Config, grpcRegister api.GRPCServerRegister, sg *sentinel.Group) (*keel.App, error) {
-	grpcCfg := cfg.Server.Grpc["default"]
-
 	chain := mw.Default(cfg)
 	mw.WithLocale(chain, i18n.NewBundle())
 	mw.WithSentinel(chain, sg)
 
 	grpcServer, err := api.NewGRPCServer(
-		grpcCfg,
+		cfg, "default",
 		grpcRegister,
 		chain,
 	)

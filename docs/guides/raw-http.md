@@ -13,10 +13,10 @@ this service writes them.
 ## Choosing
 
 **Prefer a contract endpoint.** It runs the whole middleware chain, including any middleware this service adds
-(permission checks, audit); a raw route runs none of it. Use a raw route only for what proto cannot express: raw
-bytes, free-form frames, Range.
+(permission checks, audit); a raw route runs only its tracing, metadata and locale links. Use a raw route only for what
+proto cannot express: raw bytes, free-form frames, Range.
 
-| Case | Contract endpoint (runs the chain) | Raw route (skips the chain) |
+| Case | Contract endpoint (runs the chain) | Raw route (skips most of the chain) |
 |---|---|---|
 | server push (SSE) | 1b server-streaming RPC | 2a `api.SSEHandler` |
 | bidirectional stream (WebSocket) | 1c bidi-streaming RPC | 2b `api.WebSocketHandler` |
@@ -31,7 +31,7 @@ Range through 2c.
 ## Steps for a raw route
 
 1. Write the handler in `internal/service/` as a thin protocol adapter; business logic stays in biz.
-2. Register it in the stream register function (returns `api.StreamRegister`; by default in `internal/server/`, or
+2. Register it in the raw register function (returns `api.RawRegister`; by default in `internal/server/`, or
    where this repository's AGENTS.md says if that directory is read-only). Every registration picks one of
    `sc.RequireLogin()`, `sc.Anonymous()` or `sc.Server()` ([Raw routes](keel:docs/http.md#raw-routes));
    `sc.Server()` only for a route that authenticates itself, with a comment saying so.
@@ -42,8 +42,8 @@ Range through 2c.
    a front end, say), follow it. Done when the route answers and `make check test` passes.
 
 ```go
-func NewStreamRegister(streamSvc *service.StreamService, webhook *service.WebhookHandler) api.StreamRegister {
-    return func(sc *api.StreamContext) {
+func NewRawRegister(streamSvc *service.StreamService, webhook *service.WebhookHandler) api.RawRegister {
+    return func(sc *api.RawContext) {
         sc.Anonymous().HandleFunc("/v1/articles/feed", streamSvc.ArticlesSSE())
         sc.RequireLogin().HandleFunc("/v1/echo", service.WSEchoHandler())
         sc.RequireLogin().HandleFunc("/v1/reports/download", service.ReportDownloadHandler(openReport))
@@ -53,7 +53,7 @@ func NewStreamRegister(streamSvc *service.StreamService, webhook *service.Webhoo
 }
 
 // where the entry point builds its servers
-apiServer, err := api.NewHTTPServer(httpCfg, apiRegister, chain, streamRegister)
+apiServer, err := api.NewHTTPServer(cfg, "default", apiRegister, chain, rawRegister)
 ```
 
 ## What a raw route does itself

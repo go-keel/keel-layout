@@ -144,10 +144,10 @@ mw.WithClientAuth(chain, func() string {
 
 ### Raw routes
 
-Raw routes (SSE, downloads, webhooks, ...) skip the chain and declare authentication when registered in the
-`streamRegister` callback: `sc.RequireLogin()` or `sc.Anonymous()`, and `sc.Server()` only for routes that skip
-framework authentication on purpose (a webhook with its own signature check). Claims are read the same way, with
-`auth.FromContext(ctx)`. See `docs/guides/raw-http.md`.
+Raw routes (SSE, downloads, webhooks, ...) skip the chain, apart from its tracing, metadata and locale links, and
+declare authentication when registered in the raw register callback: `sc.RequireLogin()` or `sc.Anonymous()`, and
+`sc.Server()` only for routes that skip framework authentication on purpose (a webhook with its own signature check).
+Claims are read the same way, with `auth.FromContext(ctx)`. See `docs/guides/raw-http.md`.
 
 ## Anti-patterns
 

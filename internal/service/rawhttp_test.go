@@ -20,8 +20,9 @@ import (
 	"github.com/go-keel/keel/middleware/metadata"
 )
 
-// Raw routes bypass the middleware chain, so method restrictions are hand-written. Each of the three example
-// handlers accepts only the methods it declares and answers anything else with 405 and an Allow header.
+// Raw routes skip most of the middleware chain and cannot be registered per method, so method restrictions are
+// hand-written. Each of the three example handlers accepts only the methods it declares and answers anything else with
+// 405 and an Allow header.
 func TestRawHandlers_RejectWrongMethod(t *testing.T) {
 	stream := NewStreamService(biz.NewTodoUseCase(newFakeTodoRepo(), noopPublisher{}))
 	cases := []struct {
