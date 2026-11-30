@@ -27,9 +27,9 @@ enough.
 race detector (`-race`) is on only on macOS, where it needs no cgo: Keel and the templates are checked for races
 there, and tests run on Linux or Windows have no race detection.
 
-**Test servers.** `make integration` and `make e2e` need four real servers, started however you like, and their
-addresses in `TEST_MYSQL_DSN`, `TEST_POSTGRES_DSN`, `TEST_REDIS_ADDR` and `TEST_NATS_URL`; a missing one fails. The
-servers must be for tests only: tests create and drop databases, empty Redis database 0 (the only one they use, as in
+**Test servers.** `make integration` needs four real servers, started however you like, and their addresses in
+`TEST_MYSQL_DSN`, `TEST_POSTGRES_DSN`, `TEST_REDIS_ADDR` and `TEST_NATS_URL`; a missing one fails. `make e2e` needs
+Redis, NATS and the databases its rounds name. The servers must be for tests only: tests create and drop databases, empty Redis database 0 (the only one they use, as in
 production and on a Redis Cluster) and delete every NATS stream. Two runs (`make integration` and `make e2e`, or two
 of either) must not use the same servers at once; nothing locks them.
 
@@ -315,7 +315,9 @@ func testArticleRepo(t *testing.T, db *gorm.DB) {
   databases. A missing variable for a dialect the repository runs on **fails** the test, because a skipped test reports a pass that
   tested nothing.
 - Code that behaves differently per dialect (locking, case sensitivity, error details) gets a case that asserts the
-  behaviour on both: that difference is what the second dialect is there to catch.
+  behaviour on both: that difference is what the second dialect is there to catch. **This layer is where the dialects
+  are kept consistent**; end-to-end tests run on one database only, so a dialect difference with no case here goes
+  untested.
 - Run `make integration` after changing data-layer code or a migration.
 
 `make check` and `make test` never need a server; `make integration` and `make e2e` always need real ones.
@@ -324,8 +326,8 @@ func testArticleRepo(t *testing.T, db *gorm.DB) {
 
 End-to-end tests run the binaries that ship, not the assembly code: they build each `cmd/<name>`, start it as a
 process against the test servers and test it from outside, over HTTP, gRPC, NATS and Redis. Everything is under
-`e2e/` with the build tag `e2e`; `make e2e` runs it (`go test -tags e2e ./e2e/...`), and `make e2e ARGS='-run /postgres'`
-narrows the run.
+`e2e/` with the build tag `e2e`; `make e2e` runs it (`go test -tags e2e ./e2e/...`), and
+`make e2e ARGS='-run /mysql/<case>'` narrows the run.
 
 **The harness** (`e2e/harness/harness.go`, a shared file: change it upstream) does the process work:
 
@@ -350,8 +352,10 @@ narrows the run.
   the framework's behaviour, covered on macOS).
 
 **Rounds.** `main_test.go` in `e2e/` holds the table `rounds`: one row per deployment to test, naming the driver of each
-database (the template: everything on MySQL, everything on PostgreSQL). Edit it to match how you deploy: one
-database only, a different driver per database. Each round is one subtest and starts from empty servers:
+database (the template: one row, everything on MySQL). Edit it to match how you deploy. One row is enough: end-to-end
+tests check whole features, which do not depend on the dialect, and the dialects are kept consistent by the narrow
+integration tests (each runs on every dialect). Add a row only for a deployment whose combination of drivers the
+narrow integration tests cannot reach, such as a different driver per database. Each round is one subtest and starts from empty servers:
 `testdb.Create` builds a fresh database `e2e_<round>_<nanoseconds>` per database from
 `migrations/<database>/<dialect>/0_schema.sql` (the service never creates tables) and drops it afterwards; Redis
 database 0 is flushed and every NATS stream deleted at the start of the round, and left as they are at the end for

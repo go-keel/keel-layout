@@ -155,7 +155,7 @@ func openFresh(t *testing.T, dialect, name string) (*gorm.DB, string) {
 	t.Helper()
 	dsn := os.Getenv(dsnVars[dialect])
 	if dsn == "" {
-		t.Fatalf("%s is not set. make integration and make e2e need a real MySQL and PostgreSQL; see docs/guides/testing.md", dsnVars[dialect])
+		t.Fatalf("%s is not set: this test needs a real %s server (make integration: every dialect under migrations/; make e2e: those its rounds use); see docs/guides/testing.md", dsnVars[dialect], dialect)
 	}
 	var server, fresh gorm.Dialector
 	var serviceDSN string

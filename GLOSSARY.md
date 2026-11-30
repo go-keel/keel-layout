@@ -153,12 +153,13 @@ used at all)
 
 **Narrow integration test**:
 A test in which one package connects to a real server and tests its boundary with that server; build tag
-`integration`, run by `make integration`.
+`integration`, run by `make integration`. Data-layer tests run on every dialect the repository keeps schema scripts
+for: this is the layer that keeps the dialects consistent.
 _Avoid_: component test, emulator test; "integration test" for a test that runs the whole service
 
 **End-to-end test**:
 A test that runs the service as processes and tests whole features from their external interfaces; under `e2e/`,
-build tag `e2e`, run by `make e2e`.
+build tag `e2e`, run by `make e2e`. Runs on one database: whole features do not depend on the dialect.
 _Avoid_: system test, acceptance test, smoke test; calling a test that wires the service inside the test process an
 end-to-end test
 

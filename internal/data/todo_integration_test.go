@@ -7,7 +7,9 @@ package data
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -30,7 +32,8 @@ func testTodoRepo(t *testing.T, db *gorm.DB) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if _, err := repo.Create(ctx, &biz.Todo{Title: "b", Completed: true}); err != nil {
+	b, err := repo.Create(ctx, &biz.Todo{Title: "b", Completed: true})
+	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
@@ -59,6 +62,40 @@ func testTodoRepo(t *testing.T, db *gorm.DB) {
 		t.Fatalf("Update to the same value: %v; want success", err)
 	}
 
+	// A false is written too (completed is in the update's column list), on every dialect.
+	if up, err := repo.Update(ctx, &biz.Todo{ID: b.ID, Completed: false}, []string{biz.TodoFieldCompleted}); err != nil || up.Completed {
+		t.Fatalf("Update completed to false = %+v, %v; want completed false", up, err)
+	}
+
+	// Times read back in UTC with no zone shift: the column types differ (DATETIME(3) and TIMESTAMPTZ(3)).
+	if d := time.Since(got.CreateTime); d < -time.Minute || d > time.Minute {
+		t.Errorf("CreateTime = %v, %v from now; want about now", got.CreateTime, d)
+	}
+
+	// An update moves updated_at forward on every dialect (MySQL's ON UPDATE, otherwise the repo), so a row just
+	// updated lists first when sorted by update time. Retried until the clock has passed b's update time, no sleep.
+	bRow, err := repo.FindByID(ctx, b.ID)
+	if err != nil {
+		t.Fatalf("FindByID: %v", err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		up, err := repo.Update(ctx, &biz.Todo{ID: a.ID, Title: uniqTitle()}, []string{biz.TodoFieldTitle})
+		if err != nil {
+			t.Fatalf("Update: %v", err)
+		}
+		if up.UpdateTime.After(bRow.UpdateTime) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("UpdateTime stayed at %v after updates, not after b's %v; want the update to move it", up.UpdateTime, bRow.UpdateTime)
+		}
+	}
+	rows, _, err = repo.List(ctx, biz.ListTodoOptions{Sort: biz.TodoSortUpdateTimeDesc, Limit: 10})
+	if err != nil || len(rows) != 2 || rows[0].ID != a.ID {
+		t.Fatalf("List by update time = %d rows, err %v; want a first", len(rows), err)
+	}
+
 	if err := repo.Delete(ctx, a.ID); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
@@ -69,3 +106,6 @@ func testTodoRepo(t *testing.T, db *gorm.DB) {
 		t.Errorf("Delete twice: got %v, want ErrTodoNotFound", err)
 	}
 }
+
+// uniqTitle returns a title differing from the last, so each update writes a new value.
+func uniqTitle() string { return "a" + strconv.FormatInt(time.Now().UnixNano(), 36) }
