@@ -310,6 +310,10 @@ func testArticleRepo(t *testing.T, db *gorm.DB) {
   argument (every database when it is `nil`) and drops the database afterwards. The schema under test is therefore the
   one a new database gets; there is no separate test DDL. Incremental scripts are not run by tests: run one by hand
   on a database built from `1_baseline.sql` and the scripts before it, and check the result matches `0_schema.sql`.
+- The dialects tests can connect to are listed in `internal/testdb/dialects.go`, the repository's own file: one line per
+  dialect, each pointing at the shared package `internal/testdb/<dialect>` that holds its driver. A repository on one
+  database deletes the other line and package (`docs/guides/domain-model.md`, "Schema"); a dialect the tests run on
+  that is not listed fails the test with the line to add.
 - The servers come from `TEST_MYSQL_DSN` (`root:pass@tcp(127.0.0.1:3306)/?parseTime=true`) and `TEST_POSTGRES_DSN`
   (a URL, `postgres://postgres:pass@127.0.0.1:5432/postgres?sslmode=disable`); the account must be allowed to create
   databases. A missing variable for a dialect the repository runs on **fails** the test, because a skipped test reports a pass that

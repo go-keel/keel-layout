@@ -234,7 +234,10 @@ database, and in it one directory per dialect**: `migrations/business/mysql/` an
 default; a repository with more databases adds `migrations/<database>/` for each, named as it likes. A dialect
 directory is named after the `database.<name>.driver` value (`mysql`, `postgres`). The templates keep both dialects
 and every change goes into both; a repository that runs on one database only deletes the other dialect's directories
-from the databases it owns. The dialects a repository runs on are those every database directory has: data tests run
+from the databases it owns, the other driver's blank import in each `cmd/<app>/main.go`, and the other dialect's
+`internal/testdb/<dialect>/` with its line in `internal/testdb/dialects.go` and in `scripts/cross-repo-sync.list`.
+After `go mod tidy`, `go mod why <driver module>` names any test or tool of the repository's own that still imports
+that driver; once none does, `go.mod` no longer needs it. The dialects a repository runs on are those every database directory has: data tests run
 on exactly those, and a directory owned by an upstream template, which keeps both, does not widen the set. A directory owned by an upstream template (listed outside the segments) is overwritten whole when
 following upstream and never edited here.
 

@@ -3,6 +3,27 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-01 · 2
+
+**What changed.** `internal/testdb` no longer imports a database driver. Each dialect's driver and connection now live
+in their own shared package, `internal/testdb/mysql` and `internal/testdb/postgres`, and the repository lists the
+dialects its tests use in its own file `internal/testdb/dialects.go`. A dialect the tests run on but that file does not
+list fails the test with the line to add.
+
+**Why.** A repository on MySQL only could drop the PostgreSQL driver from its programs but not from its tests, so
+`go.mod` kept a driver the repository does not use.
+
+**How to apply.**
+
+1. In `scripts/cross-repo-sync.list`, next to the `internal/testdb/testdb.go` line and with the same first field (your
+   direct upstream), add `internal/testdb/mysql/mysql.go` and `internal/testdb/postgres/postgres.go`, only for the
+   dialects your repository runs on: the sync reads your list, so an unregistered package is never written. Then
+   take the shared guides and `internal/testdb` with `make sync-upstream`.
+2. Copy `internal/testdb/dialects.go` from the template, keeping the lines of those dialects only. On one database,
+   run `go mod tidy` and check with `go mod why gorm.io/driver/postgres` (or `.../mysql`) that nothing of your own
+   still imports the other driver.
+3. `make integration` passes.
+
 ## 2026-12-01 · 1
 
 **What changed.** The template follows Keel v0.3.0 (its `UPGRADING.md`, section "v0.3.0"): the task handlers in

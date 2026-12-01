@@ -215,6 +215,12 @@ dropped; tables that never expire are not partitioned.
 - **A new table finishes its first partition creation before writes are opened**, and stays closed if that fails;
   otherwise every write lands in the catch-all partition and, by the rule above, can then only be alerted on. With an
   external instant as the partition key, the first creation starts at the beginning of retention, not today.
+- **A table already in production that is not partitioned is converted once, by a change script**, never by
+  maintenance: `ALTER TABLE … PARTITION BY RANGE COLUMNS (<partition key>) (…)` with one partition per period from the
+  oldest row kept to the creation horizon, plus the empty catch-all partition, so the rows land in dated partitions and
+  the catch-all stays empty. It rebuilds the whole table and blocks writes throughout: run it at a low-write time, and
+  for a large table rehearse it on a copy first to know how long it takes. Maintenance then takes over. Maintenance that
+  finds a table on its list not partitioned logs an ERROR naming the table and this rule, and does not change it.
 - **Expiry only drops partitions**, never a time-based bulk `DELETE`. The statement is
   `ALTER TABLE <table> ALGORITHM=INPLACE, LOCK=NONE, DROP PARTITION <partition>`: it requires not locking writes and
   fails on the spot when it cannot.

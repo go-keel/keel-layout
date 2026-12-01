@@ -10,24 +10,30 @@ package testdb
 
 import (
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
 	"testing"
 	"time"
 
-	"github.com/go-sql-driver/mysql"
-	gormmysql "gorm.io/driver/mysql"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
-// dsnVars names the variable that points at each dialect's test server.
-var dsnVars = map[string]string{
-	"mysql":    "TEST_MYSQL_DSN",
-	"postgres": "TEST_POSTGRES_DSN",
+// dialect is how the tests reach one dialect's test server; the repository lists its dialects in dialects.go.
+type dialect struct {
+	env  string // the variable that points at the test server
+	open func(dsn, name string) (server, fresh gorm.Dialector, serviceDSN string, err error)
+}
+
+// lookup returns the entry of dialects.go for d, failing the test with what to add when it is missing.
+func lookup(t *testing.T, d string) dialect {
+	t.Helper()
+	dl, ok := dialects[d]
+	if !ok {
+		t.Fatalf("dialect %q is not listed in internal/testdb/dialects.go: add the line %q: {env: %s.Env, open: %s.Open} with the import of internal/testdb/%s (or, if the repository does not run on %s, delete its migrations/<database>/%s/ directories)", d, d, d, d, d, d, d)
+	}
+	return dl
 }
 
 // ForEachDB runs fn once per dialect the repository runs on, as a subtest named after the dialect: the dialects every
@@ -75,7 +81,7 @@ func schemaScripts(t *testing.T, databases []string) ([]string, map[string][]str
 	for _, s := range found {
 		dialect := filepath.Base(filepath.Dir(s))
 		database := filepath.Base(filepath.Dir(filepath.Dir(s)))
-		if _, ok := dsnVars[dialect]; !ok {
+		if dialect != "mysql" && dialect != "postgres" {
 			t.Fatalf("%s: unknown dialect directory %q; dialect directories are named after database.<name>.driver: mysql or postgres", s, dialect)
 		}
 		all[database] = true
@@ -102,6 +108,9 @@ func schemaScripts(t *testing.T, databases []string) ([]string, map[string][]str
 		t.Fatal("migrations/: no dialect directory is shared by every database; each migrations/<database>/ needs the <dialect>/ the repository runs on")
 	}
 	sort.Strings(dialects)
+	for _, d := range dialects {
+		lookup(t, d)
+	}
 	return dialects, scripts
 }
 
@@ -112,9 +121,7 @@ func schemaScripts(t *testing.T, databases []string) ([]string, map[string][]str
 // after Create.
 func Create(t *testing.T, database, dialect, name string) string {
 	t.Helper()
-	if _, ok := dsnVars[dialect]; !ok {
-		t.Fatalf("testdb.Create: unknown dialect %q; use mysql or postgres", dialect)
-	}
+	lookup(t, dialect)
 	script := filepath.Join(Root(t), "migrations", database, dialect, "0_schema.sql")
 	b, err := os.ReadFile(script)
 	if err != nil {
@@ -153,37 +160,14 @@ func Root(t testing.TB) string {
 // a connection to it that translates driver errors as kdb does, with the DSN a service would use for it.
 func openFresh(t *testing.T, dialect, name string) (*gorm.DB, string) {
 	t.Helper()
-	dsn := os.Getenv(dsnVars[dialect])
+	dl := lookup(t, dialect)
+	dsn := os.Getenv(dl.env)
 	if dsn == "" {
-		t.Fatalf("%s is not set: this test needs a real %s server (make integration: every dialect under migrations/; make e2e: those its rounds use); see docs/guides/testing.md", dsnVars[dialect], dialect)
+		t.Fatalf("%s is not set: this test needs a real %s server (make integration: every dialect under migrations/; make e2e: those its rounds use); see docs/guides/testing.md", dl.env, dialect)
 	}
-	var server, fresh gorm.Dialector
-	var serviceDSN string
-	switch dialect {
-	case "mysql":
-		cfg, err := mysql.ParseDSN(dsn)
-		if err != nil {
-			t.Fatalf("TEST_MYSQL_DSN: %v", err)
-		}
-		cfg.ParseTime = true
-		cfg.DBName = name
-		svc := cfg.Clone()
-		svc.Loc = time.UTC
-		svc.Params = map[string]string{"charset": "utf8mb4", "time_zone": "'+00:00'"}
-		serviceDSN = svc.FormatDSN()
-		cfg.MultiStatements = true
-		fresh = gormmysql.Open(cfg.FormatDSN())
-		cfg.DBName = ""
-		server = gormmysql.Open(cfg.FormatDSN())
-	case "postgres":
-		u, err := url.Parse(dsn)
-		if err != nil || u.Scheme != "postgres" {
-			t.Fatalf("TEST_POSTGRES_DSN must be a postgres:// URL (%v)", err)
-		}
-		server = postgres.Open(u.String())
-		u.Path = "/" + name
-		serviceDSN = u.String()
-		fresh = postgres.Open(serviceDSN)
+	server, fresh, serviceDSN, err := dl.open(dsn, name)
+	if err != nil {
+		t.Fatal(err)
 	}
 	admin, err := gorm.Open(server, &gorm.Config{Logger: logger.Discard})
 	if err != nil {
