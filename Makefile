@@ -197,7 +197,7 @@ e2e:
 GOLANGCI = github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
 # The agent's self-check: these repositories have no CI, so consistency is up to the agent; every static check needed
-# to confirm the repository is clean, in one. It runs no test: a change is done when make check test passes. Run it after changing code or docs; it stops at the first failing
+# to confirm the repository is clean, in one. It runs no test. When to run it: AGENTS.md, "Done". It stops at the first failing
 # step. make echoes each command before running it, so on failure the last echoed line is the failing step.
 # lint-strict is this repository's (where distribution starts) self-check tier; a derived repository changes it
 # to lint after forking, for the reasons in the README section on forking.

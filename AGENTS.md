@@ -16,10 +16,16 @@ in new files routed from outside the segments.
 
 ## Done
 
-A change is done when `make check test` passes (static checks, then unit tests); run it once when the change is
-finished, not before every commit. After changing code that talks to a server (data-layer code, a migration, Redis or
-NATS code), also run `make integration`; after changing external behaviour, also run `make e2e`. The test layers and the
-servers they need: `docs/guides/testing.md`. Generated files (`*.pb.go`, `*_grpc.pb.go`, `*_http.pb.go`,
+Run the checks once, when the whole change is finished, and pick them by what it touched; it is done when they pass:
+
+- documentation only: `make lint` (dead links);
+- code: `make check test` (static checks, then unit tests);
+- code that talks to a server (data-layer code, a migration, Redis or NATS code): also `make integration`;
+- external behaviour: also `make e2e`.
+
+The test layers and the servers they need: `docs/guides/testing.md`.
+
+Generated files (`*.pb.go`, `*_grpc.pb.go`, `*_http.pb.go`,
 `*_errors.pb.go`, `openapi.yaml`, and `third_party/keel|protovalidate|googleapis|kratos`) come only from `make all`;
 never edit them, never `sed` a `.pb.go`. Another imported `.proto` goes, vendored at a fixed version, into a directory
 of your own under `third_party/`, declared as a module in `buf.yaml`.

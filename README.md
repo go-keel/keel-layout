@@ -39,7 +39,7 @@ The unit tests run without any server or environment variable (the biz/service l
 other test commands need real servers (`docs/guides/testing.md`):
 
 ```bash
-make check test   # static checks, then unit tests: a change is done when this passes
+make check test   # static checks, then unit tests: what a code change needs
 make integration  # narrow integration tests; needs the four TEST_* variables
 make e2e          # end-to-end tests: the binaries against the same servers, once per database round
 ```

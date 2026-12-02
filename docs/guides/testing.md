@@ -15,8 +15,7 @@ Tests come in three layers (terms in `GLOSSARY.md`), each run by one command:
 | narrow integration test | one package's boundary with a real server (build tag `integration`) | the real servers the `TEST_*` variables point at | `make integration` |
 | end-to-end test | whole features, through the external interfaces of the service run as processes (`e2e/`, build tag `e2e`) | the same | `make e2e` |
 
-A change is done when `make check test` passes (`make check` runs static checks only, no test). After changing code
-that talks to a server, also run `make integration`; after changing external behaviour, also run `make e2e`.
+Which commands a change needs, and when, is in `AGENTS.md`, "Done". `make check` runs static checks only, no test.
 
 **No emulators.** Databases, Redis and NATS are always real servers: no SQLite, miniredis or embedded NATS server.
 Only this repository's own interfaces are replaced (hand-written fakes), plus `httptest`. An emulator differs from the
