@@ -36,17 +36,22 @@ trap 'rm -f "$report"' EXIT
 # not exist, an inherent false positive this check cannot tell apart. The cost: a wrong new path in it is not caught
 # either; the new paths of a migration are the ones in the other docs, which are checked.
 #
-# .claude/ is skipped entirely: it is the local AI tools' working directory (skill links, whole-repository worktrees
-# that subagents create under .claude/worktrees/), and none of it is committed. A worktree's UPGRADING.md is not at the
-# root, so the exemption above would not cover it and every line would be reported; the other .md files there are
-# copies from other branches and say nothing about this repository.
-files=$(find . -name '*.md' \
-	-not -path '*/node_modules/*' \
-	-not -path '*/dist/*' \
-	-not -path './bin/*' \
-	-not -path './UPGRADING.md' \
-	-not -path './.claude/*' \
-	-not -path './.git/*' -print)
+# Inside a git worktree, ask git for tracked + untracked non-ignored markdown files so ignored tool directories and
+# nested agent worktrees are skipped without naming any specific tool. Outside a git worktree (such as a pre-commit
+# snapshot directory), fall back to find and skip hidden top-level directories.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+	files=$(git ls-files -co --exclude-standard '*.md' | while IFS= read -r f; do
+		[ "$f" = "UPGRADING.md" ] && continue
+		[ -f "$f" ] && printf './%s\n' "$f"
+	done)
+else
+	files=$(find . -name '*.md' \
+		-not -path '*/node_modules/*' \
+		-not -path '*/dist/*' \
+		-not -path './bin/*' \
+		-not -path './UPGRADING.md' \
+		-not -path './.*/*' -print)
+fi
 printf '%s\n' "$files" |
 	while IFS= read -r f; do
 		{

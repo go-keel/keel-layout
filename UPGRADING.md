@@ -3,6 +3,18 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-03 · 1
+
+**What changed.** `scripts/check-doc-links.sh` now discovers Markdown files through `git ls-files -co --exclude-standard '*.md'` inside a git worktree (falling back to `find` skipping top-level hidden directories outside one) instead of hardcoding `.claude/`. `Makefile` adds `make check-fast` for quick read-only checks while iterating (`make check` stays the completion gate).
+
+**Why.** Any AI coding agent's ignored working directory or nested worktree is now skipped without coupling the template scripts to one tool; `make check-fast` avoids regenerating proto files during intermediate checks.
+
+**How to apply.**
+
+1. Take `scripts/check-doc-links.sh` with `make sync-upstream`.
+2. Optional: copy the `check-fast` target from `Makefile` if you want a fast non-mutating check while iterating.
+3. `make check` passes.
+
 ## 2026-12-01 · 2
 
 **What changed.** `internal/testdb` no longer imports a database driver. Each dialect's driver and connection now live
