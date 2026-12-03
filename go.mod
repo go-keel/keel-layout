@@ -6,11 +6,11 @@ require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
 	buf.build/go/protovalidate v1.4.1
 	github.com/BurntSushi/toml v1.6.0
-	github.com/go-keel/keel v0.3.0
-	github.com/go-keel/keel/core/kasynq v0.0.0-20261130161312-824e0e6ad72a
-	github.com/go-keel/keel/core/kdb/mysql v0.0.0-20261130161312-824e0e6ad72a
-	github.com/go-keel/keel/core/kdb/postgres v0.0.0-20261130161312-824e0e6ad72a
-	github.com/go-keel/keel/core/knats v0.0.0-20261130161312-824e0e6ad72a
+	github.com/go-keel/keel v0.3.1
+	github.com/go-keel/keel/core/kasynq v0.0.0-20261203113909-b345b949c036
+	github.com/go-keel/keel/core/kdb/mysql v0.0.0-20261203113909-b345b949c036
+	github.com/go-keel/keel/core/kdb/postgres v0.0.0-20261203113909-b345b949c036
+	github.com/go-keel/keel/core/knats v0.0.0-20261203113909-b345b949c036
 	github.com/go-kratos/kratos/v3 v3.0.0
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/gorilla/websocket v1.5.3
