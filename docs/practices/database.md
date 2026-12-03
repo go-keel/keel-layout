@@ -32,6 +32,8 @@ exception, partition maintenance, is under "Partitioned tables" below.
 9. **Schema scripts can run twice; every table and every non-obvious column has a comment.**
 10. **Large tables kept only for a period are partitioned by time and expire by dropping whole partitions, not by
     large `DELETE`s.**
+11. **Incremental MySQL `ALTER TABLE` statements are split by algorithm, declare `ALGORITHM=INSTANT` or
+    `ALGORITHM=INPLACE, LOCK=NONE` explicitly, and omit `FIRST`/`AFTER` on large tables.**
 
 ## Naming
 
@@ -252,6 +254,47 @@ partition. Without a `DEFAULT` partition, the number of days created ahead is ho
 - Directories, the complete schema, baseline and incremental scripts, and how each environment runs them:
   `docs/guides/domain-model.md`, "Schema".
 
+### Incremental MySQL DDL
+
+An incremental script runs against live production tables; a silent table rebuild or write lock takes traffic down.
+Every MySQL `ALTER TABLE` in an incremental script follows three rules:
+
+- **Split by algorithm.** Do not mix operations with different algorithms in one `ALTER TABLE` (for example, keep
+  `ADD COLUMN` separate from `ADD INDEX`). MySQL runs a combined `ALTER TABLE` under the slowest algorithm and
+  strictest lock required by any clause, so combining an `INSTANT` change with an `INPLACE` or `COPY` change downgrades
+  the whole statement (or fails an explicit `ALGORITHM=INSTANT`). Clauses that share the same online algorithm (such as
+  multiple `ADD INDEX`es under `ALGORITHM=INPLACE, LOCK=NONE`) may be combined to avoid scanning the table twice.
+- **State `ALGORITHM` (and `LOCK`) explicitly.** Every incremental `ALTER TABLE` declares either:
+  - `ALGORITHM=INSTANT` for metadata-only changes (appending a column, dropping a column, `ALTER COLUMN … SET DEFAULT`
+    / `DROP DEFAULT`, renaming a column). Do not add a `LOCK=` clause: MySQL rejects `LOCK=NONE` with
+    `ALGORITHM=INSTANT`.
+  - `ALGORITHM=INPLACE, LOCK=NONE` for online operations that cannot be `INSTANT` (adding or dropping an index,
+    widening a `VARCHAR` within the same length-byte boundary, dropping a partition).
+  Explicit clauses make MySQL fail on the spot instead of silently falling back to `ALGORITHM=COPY` and blocking
+  writes. If a change genuinely cannot run `INSTANT` or `INPLACE, LOCK=NONE` (changing a column's type, narrowing a
+  `VARCHAR`, changing nullability, converting a table to partitioned), prefer expand-and-contract (add a new column,
+  backfill, switch reads and writes, drop the old column); when a rebuild is unavoidable, explain why and note the
+  expected lock impact and maintenance window in the script's header comment.
+- **No `FIRST` or `AFTER <column>` on large tables.** Always append new columns at the end of the table. Physical
+  column order has no effect on SQL or GORM, and placing a column in the middle risks disqualifying `ALGORITHM=INSTANT`
+  and triggering a full table rebuild for cosmetics.
+
+```sql
+-- Append column: metadata-only
+ALTER TABLE article
+    ADD COLUMN remark VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Internal note',
+    ALGORITHM=INSTANT;
+
+-- Add index: online without blocking writes
+ALTER TABLE article
+    ADD KEY idx_status_created_at (status, created_at),
+    ALGORITHM=INPLACE, LOCK=NONE;
+```
+
+PostgreSQL has no `ALGORITHM=` or `LOCK=` clause on `ALTER TABLE` and always appends new columns at the end; for online
+index changes on large tables, use `CREATE INDEX CONCURRENTLY` and `DROP INDEX CONCURRENTLY` (outside a transaction
+block).
+
 ## Checklist
 
 - [ ] Table names singular, snake_case, one prefix per domain; column names without the table name; no reserved words
@@ -281,3 +324,5 @@ partition. Without a `DEFAULT` partition, the number of days created ahead is ho
   opens writes only after its first partition creation; the maintenance session sets `lock_wait_timeout`; expiry
   drops partitions (with `LOCK=NONE`), no bulk `DELETE`
 - [ ] Schema scripts can run twice; tables and non-obvious columns have comments; `MODIFY` restates the whole column
+- [ ] Incremental MySQL `ALTER TABLE` statements are split by algorithm, declare `ALGORITHM=INSTANT` or
+  `ALGORITHM=INPLACE, LOCK=NONE` explicitly (no silent `COPY`), and omit `FIRST`/`AFTER` on large tables
