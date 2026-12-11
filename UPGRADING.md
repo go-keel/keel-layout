@@ -3,6 +3,19 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-11 · 1
+
+**What changed.** The template follows Keel v0.3.2. `go.mod` names Keel `v0.3.2`, and the optional modules
+(`core/kasynq`, `core/kdb/mysql`, `core/kdb/postgres`, `core/knats`) the pseudo-version of that tag's commit,
+`v0.0.0-20261211112828-a8009d914b31`. Keel's `UPGRADING.md` has no section for this release.
+
+**Why.** Keel's sentinel fallback now attaches the original error as the cause of the generic 500, so the request log
+line shows it; callers still see only "internal error".
+
+**How to apply.**
+
+1. Set the Keel versions in `go.mod` to the ones above and run `go mod tidy`; `make check-mod` passes.
+
 ## 2026-12-03 · 1
 
 **What changed.** `scripts/check-doc-links.sh` now discovers Markdown files through `git ls-files -co --exclude-standard '*.md'` inside a git worktree (falling back to `find` skipping top-level hidden directories outside one) instead of hardcoding `.claude/`. `Makefile` adds `make check-fast` for quick read-only checks while iterating (`make check` stays the completion gate).
