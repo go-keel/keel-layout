@@ -3,6 +3,20 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-22 · 1
+
+**What changed.** The template follows Keel v0.3.3. `go.mod` names Keel `v0.3.3`, and the optional modules
+(`core/kasynq`, `core/kdb/mysql`, `core/kdb/postgres`, `core/knats`) the pseudo-version of that tag's commit,
+`v0.0.0-20261222100207-f4cc8306d3cc`. `make proto` syncs the updated `third_party/protovalidate/buf/validate/validate.proto` from Keel.
+Keel's `UPGRADING.md` has no section for this release.
+
+**Why.** Switches the license to MITNC-1.0, removes Claude references, and updates Keel's direct dependencies
+(OpenTelemetry v1.48.0, gRPC v1.86.0, x/text v0.45.0, protovalidate and genproto).
+
+**How to apply.**
+
+1. Set the Keel versions in `go.mod` to the ones above, run `go mod tidy` and `make proto`; `make check-mod` passes.
+
 ## 2026-12-11 · 1
 
 **What changed.** The template follows Keel v0.3.2. `go.mod` names Keel `v0.3.2`, and the optional modules
