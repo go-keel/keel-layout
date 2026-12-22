@@ -33,8 +33,8 @@ repository, write role plus repository name".
 
 1. **Localize per repository and accept drift.** Fixes to conventions do not travel down, and
    "same origin, guarded by nobody" makes readers think the copies agree.
-2. **Split into several files, with entry files referencing upstream's copy via `@path`.** Only Claude Code expands
-   such references; other AI tools see a line with a path, and the conventions are never loaded.
+2. **Split into several files, with entry files referencing upstream's copy via `@path`.** Only some AI tools expand
+   such references; others see a line with a path, and the conventions are never loaded.
 3. **Copy upstream's entry files whole and put this repository's content in another file.** AI tools read only the
    entry file by default, so the derived repository's own rules would be missed.
 

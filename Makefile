@@ -110,7 +110,7 @@ lint-strict:
 		[ -f "$$f" ] || { echo "  registered but missing: $$f"; miss=1; continue; }; \
 		head -n 10 "$$f" | grep -qF 'check-cross-repo-sync.sh' || { echo "  registered but no shared-file marker in the header: $$f"; miss=1; }; \
 	done; \
-	for f in $$(grep -rlE "$$start" --include='*.md' --exclude-dir=.git --exclude-dir=.claude --exclude-dir=node_modules . | sed 's#^\./##'); do \
+	for f in $$(grep -rlE "$$start" --include='*.md' --exclude-dir=.git --exclude-dir=node_modules . | sed 's#^\./##'); do \
 		printf '%s\n' "$$segs" | grep -qxF "$$f" || { echo "  has shared segments but is not registered as seg: $$f"; miss=1; }; \
 	done; \
 	for f in $$segs; do \
