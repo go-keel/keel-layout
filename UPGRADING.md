@@ -3,6 +3,18 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-24 · 2
+
+**What changed.** The template follows Keel v0.3.4. `go.mod` names Keel `v0.3.4`, and the optional modules
+(`core/kasynq`, `core/kdb/mysql`, `core/kdb/postgres`, `core/knats`) the pseudo-version of that tag's commit,
+`v0.0.0-20261223195913-007b06ffe583`. Keel's `UPGRADING.md` has no section for this release.
+
+**Why.** Keel v0.3.4 is Apache-2.0 again; its code is identical to v0.3.3.
+
+**How to apply.**
+
+1. Set the Keel versions in `go.mod` to the ones above and run `go mod tidy`; `make check-mod` passes.
+
 ## 2026-12-24 · 1
 
 **What changed.** `LICENSE` is Apache-2.0 again, the same text as before 2026-12-22, replacing MITNC-1.0.
