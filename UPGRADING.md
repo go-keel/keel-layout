@@ -3,6 +3,16 @@
 This file holds entries only, one per change that actually happened; how to write entries and how to follow
 upstream: `docs/upgrading-protocol.md`.
 
+## 2026-12-24 · 1
+
+**What changed.** `LICENSE` is Apache-2.0 again, the same text as before 2026-12-22, replacing MITNC-1.0.
+
+**Why.** The switch to MITNC-1.0 is reverted.
+
+**How to apply.**
+
+1. If your `LICENSE` is the MITNC-1.0 text inherited from this template, replace it with this repository's `LICENSE`.
+
 ## 2026-12-22 · 1
 
 **What changed.** The template follows Keel v0.3.3. `go.mod` names Keel `v0.3.3`, and the optional modules
